@@ -12,12 +12,4 @@ export const isRemoteImage = (image: Place['image']): image is string => typeof 
 // Fotografías remotas de los lugares (del store, incluye los agregados por el administrador), sin repetir.
 export const offlineImages = (list: Place[]): string[] => Array.from(new Set(list.map((p) => p.image).filter(isRemoteImage)));
 
-// Textos que la interfaz muestra sobre el modo sin conexión (pantalla Información).
-export const offlineAlways: string[] = [
-  'Teléfonos de emergencia y botón Llamar',
-  'Fichas de lugares: dirección, horario y descripción',
-  'Categorías, búsqueda y filtros',
-  'Información útil',
-];
-export const offlineWithCopy: string[] = ['Fotografías de los lugares'];
-export const offlineNever: string[] = ['Mapa de fondo (calles y relieve)', 'Ruta de «Cómo llegar»'];
+// Los textos que la interfaz muestra sobre el modo sin conexión están en src/i18n/strings.ts (offline.always / withCopy / never).

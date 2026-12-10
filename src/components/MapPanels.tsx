@@ -1,10 +1,10 @@
 import { useEffect, useMemo, useRef } from 'react';
 import { FlatList, ScrollView, StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
-import { categories } from '@/data/categories';
 import type { CategoryFilter } from '@/data/map';
 import { usePlaces } from '@/data/placesStore';
 import { sectorsOf } from '@/data/sectors';
 import type { Place } from '@/data/types';
+import { localizePlace, useCategories, useI18n } from '@/i18n';
 import { colors, radius, shadow, spacing } from '@/theme';
 import { AppText } from './AppText';
 import { MAP_CARD_WIDTH, MapCard } from './MapCard';
@@ -22,23 +22,25 @@ export function MapFilters({ filter, sector, count, notice, onCategory, onSector
   style?: StyleProp<ViewStyle>;
 }) {
   const { places } = usePlaces();
+  const { t } = useI18n();
+  const categories = useCategories();
   const sectors = useMemo(() => sectorsOf(places), [places]);
   return (
     <View style={[styles.panel, style]}>
-      <AppText variant="eyebrow">Mapa de Quinchao</AppText>
+      <AppText variant="eyebrow">{t.map.eyebrow}</AppText>
       <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.row}>
-        <Pill label="Todo" active={filter === 'todo'} onPress={() => onCategory('todo')} />
+        <Pill label={t.map.all} active={filter === 'todo'} onPress={() => onCategory('todo')} />
         {categories.map((c) => (
           <Pill key={c.key} label={c.label} active={filter === c.key} onPress={() => onCategory(c.key)} />
         ))}
       </ScrollView>
       <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={[styles.row, { paddingTop: 0 }]}>
-        <Pill label="Toda la isla" icon="map-outline" active={sector === null} onPress={() => onSector(null)} />
+        <Pill label={t.map.wholeIsland} icon="map-outline" active={sector === null} onPress={() => onSector(null)} />
         {sectors.map((s) => (
           <Pill key={s} label={s} icon="location-outline" active={sector === s} onPress={() => onSector(s)} />
         ))}
       </ScrollView>
-      <AppText variant="small">{count === 1 ? '1 lugar en esta área' : `${count} lugares en esta área`}</AppText>
+      <AppText variant="small">{t.map.count(count)}</AppText>
       {notice && <AppText variant="small" style={{ color: colors.navy }}>{notice}</AppText>}
     </View>
   );
@@ -55,6 +57,7 @@ export function MapCardList({ places, selectedId, onSelect, onOpen, style }: {
   style?: StyleProp<ViewStyle>;
 }) {
   const listRef = useRef<FlatList<Place>>(null);
+  const { t, lang } = useI18n();
 
   // Al seleccionar un marcador, desplaza la lista hasta su tarjeta
   useEffect(() => {
@@ -65,7 +68,7 @@ export function MapCardList({ places, selectedId, onSelect, onOpen, style }: {
   if (places.length === 0) {
     return (
       <View style={[style, styles.emptyWrap]}>
-        <EmptyState message="No hay ubicaciones confirmadas para mostrar" />
+        <EmptyState message={t.map.empty} />
       </View>
     );
   }
@@ -81,7 +84,7 @@ export function MapCardList({ places, selectedId, onSelect, onOpen, style }: {
       contentContainerStyle={styles.list}
       getItemLayout={(_, index) => ({ length: ITEM_SPAN, offset: spacing.md + ITEM_SPAN * index, index })}
       renderItem={({ item }) => (
-        <MapCard place={item} selected={item.id === selectedId} onPress={() => onSelect(item)} onOpen={() => onOpen(item)} />
+        <MapCard place={localizePlace(item, lang)} selected={item.id === selectedId} onPress={() => onSelect(item)} onOpen={() => onOpen(item)} />
       )}
     />
   );

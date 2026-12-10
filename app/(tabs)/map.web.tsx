@@ -6,9 +6,10 @@ import { StyleSheet, View } from 'react-native';
 import { MapContainer, Marker, Popup, TileLayer, useMapEvents } from 'react-leaflet';
 import { AppText, MapCardList, MapFilters, useMapScreen } from '@/components';
 import { categoryColor } from '@/data/categories';
-import { ISLAND_CENTER, type Bounds } from '@/data/map';
+import { CHILE_BOUNDS, ISLAND_CENTER, MAX_ZOOM, MIN_ZOOM, type Bounds } from '@/data/map';
 import { hasValidLocation } from '@/data/availability';
 import type { Place } from '@/data/types';
+import { localizePlace, useI18n } from '@/i18n';
 import { useOffline } from '@/offline';
 import { colors, fonts, spacing } from '@/theme';
 
@@ -52,6 +53,7 @@ export default function MapScreen() {
   const router = useRouter();
   const mapRef = useRef<L.Map>(null);
   const { isOnline } = useOffline();
+  const { t, lang } = useI18n();
   const map = useMapScreen({
     frame: (b) => {
       if (b) mapRef.current?.fitBounds(toLatLngBounds(b), FIT_OPTIONS);
@@ -72,27 +74,39 @@ export default function MapScreen() {
   return (
     <View style={{ flex: 1 }}>
       <View style={StyleSheet.absoluteFill}>
-        <MapContainer ref={mapRef} {...initialView} style={{ width: '100%', height: '100%' }}>
+        <MapContainer
+          ref={mapRef}
+          {...initialView}
+          minZoom={MIN_ZOOM}
+          maxZoom={MAX_ZOOM}
+          maxBounds={toLatLngBounds(CHILE_BOUNDS)}
+          maxBoundsViscosity={1}
+          style={{ width: '100%', height: '100%' }}
+        >
+          {/* target _blank: el enlace de atribución abre otra pestaña y no reemplaza la app */}
           <TileLayer
-            attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'
+            attribution='&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">OpenStreetMap</a>'
             url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
+            noWrap
+            bounds={toLatLngBounds(CHILE_BOUNDS)}
           />
           <ViewportTracker onChange={map.setViewBounds} />
-          {map.visible.map((p) => {
-            if (!hasValidLocation(p)) return null;
+          {map.visible.map((raw) => {
+            if (!hasValidLocation(raw)) return null;
+            const p = localizePlace(raw, lang);
             return (
               <Marker
                 key={p.id}
-                position={[p.lat, p.lng]}
+                position={[raw.lat, raw.lng]}
                 icon={markerIcon(categoryColor(p.category), p.id === map.selectedId)}
-                eventHandlers={{ click: () => map.selectPlace(p) }}
+                eventHandlers={{ click: () => map.selectPlace(raw) }}
               >
                 <Popup autoPan={false}>
                   <View style={styles.popup}>
                     <AppText variant="heading" style={{ fontSize: 15 }}>{p.title}</AppText>
                     <AppText variant="small">{p.note}</AppText>
-                    <Link href={{ pathname: '/place/[id]', params: { id: p.id } }} accessibilityLabel={`Ver ficha de ${p.title}`} style={styles.popupLink}>
-                      Ver ficha
+                    <Link href={{ pathname: '/place/[id]', params: { id: p.id } }} accessibilityLabel={t.map.openPlace(p.title)} style={styles.popupLink}>
+                      {t.map.open}
                     </Link>
                   </View>
                 </Popup>
@@ -106,7 +120,7 @@ export default function MapScreen() {
         filter={map.filter}
         sector={map.sector}
         count={map.visible.length}
-        notice={isOnline ? undefined : 'Sin conexión: el mapa de fondo puede no cargarse. Los lugares y sus fichas siguen disponibles.'}
+        notice={isOnline ? undefined : t.map.offline}
         onCategory={map.selectCategory}
         onSector={map.selectSector}
         style={styles.top}

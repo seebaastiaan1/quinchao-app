@@ -17,14 +17,17 @@ const DRAFT_NAME = /\b(ok|extra)\s*$/i;
 const MAX_SECTOR_KM = 2.5;
 
 // Nombres de materiales unificados (el archivo mezcla mayúsculas, tildes y variantes); se muestran en este orden
-const MATERIALS: { match: RegExp; label: string }[] = [
-  { match: /botella|pl[aá]stic|pet/i, label: 'Plásticos' },
-  { match: /lata|alumin/i, label: 'Latas' },
-  { match: /vidrio/i, label: 'Vidrio' },
-  { match: /cart[oóò]n/i, label: 'Cartón' },
-  { match: /papel/i, label: 'Papel' },
-  { match: /org[aáà]nic/i, label: 'Orgánico' },
+const MATERIALS: { match: RegExp; label: string; en: string }[] = [
+  { match: /botella|pl[aá]stic|pet/i, label: 'Plásticos', en: 'Plastics' },
+  { match: /lata|alumin/i, label: 'Latas', en: 'Cans' },
+  { match: /vidrio/i, label: 'Vidrio', en: 'Glass' },
+  { match: /cart[oóò]n/i, label: 'Cartón', en: 'Cardboard' },
+  { match: /papel/i, label: 'Papel', en: 'Paper' },
+  { match: /org[aáà]nic/i, label: 'Orgánico', en: 'Organic' },
 ];
+
+// Nombre en inglés de un material conocido (los desconocidos quedan como vienen)
+const materialEn = (label: string) => MATERIALS.find((m) => m.label === label)?.en ?? label;
 
 function rawDescription(description: unknown): string | null {
   if (typeof description === 'string') return description;
@@ -56,8 +59,8 @@ function materialsOf(description: unknown): string[] {
   return Array.from(new Set(labels)).sort((a, b) => order(a) - order(b));
 }
 
-const joinList = (items: string[]) =>
-  items.length <= 1 ? items.join('') : `${items.slice(0, -1).join(', ')} y ${items[items.length - 1]}`;
+const joinList = (items: string[], and = 'y') =>
+  items.length <= 1 ? items.join('') : `${items.slice(0, -1).join(', ')} ${and} ${items[items.length - 1]}`;
 
 const distanceKm = (a: { lat: number; lng: number }, b: { lat: number; lng: number }) => {
   const rad = Math.PI / 180;
@@ -101,6 +104,12 @@ export function greenPointPlaces(known: Place[]): Place[] {
       phone: null,
       lat,
       lng,
+      en: {
+        tag: materials.length ? materials.map(materialEn).join(' · ') : 'Recycling point',
+        description: materials.length
+          ? `Municipal recycling point. Accepts: ${joinList(materials.map((m) => materialEn(m).toLowerCase()), 'and')}.`
+          : 'Municipal recycling point.',
+      },
     };
     return [place];
   });

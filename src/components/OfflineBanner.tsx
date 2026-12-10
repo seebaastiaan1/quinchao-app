@@ -1,6 +1,7 @@
 import { Ionicons } from '@expo/vector-icons';
 import { StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { useI18n } from '@/i18n';
 import { useOffline } from '@/offline';
 import { colors, spacing } from '@/theme';
 import { AppText } from './AppText';
@@ -9,9 +10,10 @@ import { AppText } from './AppText';
 export function OfflineBanner() {
   const insets = useSafeAreaInsets();
   const { isOnline, status } = useOffline();
+  const { t } = useI18n();
   if (isOnline) return null;
 
-  const text = status === 'ready' ? 'Sin conexión · mostrando el contenido guardado' : 'Sin conexión · las fotos y el mapa pueden no verse';
+  const text = status === 'ready' ? t.offline.bannerReady : t.offline.banner;
   return (
     <View style={[styles.banner, { paddingTop: insets.top + spacing.sm }]} accessibilityRole="alert" accessibilityLabel={text}>
       <Ionicons name="cloud-offline-outline" size={16} color={colors.white} />

@@ -14,6 +14,12 @@ export interface Bounds {
 // Centro aproximado de la isla Quinchao (vista inicial)
 export const ISLAND_CENTER = { lat: -42.45, lng: -73.47 };
 
+// Límites del mapa: no se puede alejar ni desplazar fuera de Chile continental (con margen de mar).
+// MIN_ZOOM evita el "deszoom infinito"; con 5 todavía se ve buena parte del país.
+export const CHILE_BOUNDS: Bounds = { south: -56.5, west: -81, north: -17, east: -66 };
+export const MIN_ZOOM = 5;
+export const MAX_ZOOM = 19;
+
 export const filterByCategory = (list: Place[], category: CategoryFilter): Place[] =>
   (category === 'todo' ? list : list.filter((p) => p.category === category)).filter(hasValidLocation);
 export const filterBySector = (list: Place[], sector: string | null): Place[] =>

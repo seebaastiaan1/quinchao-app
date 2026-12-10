@@ -6,7 +6,7 @@ El diseño de referencia viene del Figma Make (web) y del documento `app_quincha
 
 ## Reglas obligatorias
 1. Trabaja **UNA tarea de `PLAN.md` a la vez**. Léela completa antes de tocar código. Al terminar, marca `[x]` en `PLAN.md`.
-2. Responde y escribe textos de la interfaz **en español** (Chile). Código y nombres de variables en inglés o español consistente con el archivo.
+2. Responde en español (Chile). La app es **bilingüe (español / inglés)**: los textos de la interfaz van en `src/i18n/strings.ts` (primero en `es`; TypeScript exige la traducción en `en`) y se leen con `const { t } = useI18n()`. Los contenidos de `src/data` (lugares, categorías, eventos, artículos) llevan su traducción en el campo `en`. Las pantallas de administración quedan solo en español. Código y nombres de variables en inglés o español consistente con el archivo.
 3. **No instales paquetes** que no estén en `package.json` salvo que la tarea lo pida. Instala con `npx expo install <paquete>` (nunca `npm install` para librerías de Expo/RN).
 4. **No uses**: `localStorage`, `div`/`span`/`img`, CSS, Tailwind, `react-router`, `window`, `document`. Esto es React Native: `View`, `Text`, `Image`, `Pressable`, `StyleSheet`.
 5. Estilos: usa **solo** los tokens de `src/theme` (`colors`, `spacing`, `radius`, `fonts`). No escribas colores hex sueltos. Tipografía **Poppins**.
@@ -16,7 +16,7 @@ El diseño de referencia viene del Figma Make (web) y del documento `app_quincha
 9. Accesibilidad: todo `Pressable` lleva `accessibilityRole` y `accessibilityLabel`; área táctil mínima 44×44.
 10. Antes de dar una tarea por terminada ejecuta `npm run typecheck` y confirma que **no hay errores**. No uses `any` ni `// @ts-ignore`.
 11. Cambios pequeños: no reescribas archivos completos ni reformatees código que no tocas. No borres archivos sin que la tarea lo indique.
-12. Si algo no está claro o falta un dato real (teléfonos, coordenadas, horarios), **no lo inventes**: deja `// TODO(equipo): ...` y avisa.
+12. Si algo no está claro o falta un dato real (teléfonos, coordenadas, horarios), **no lo inventes**: deja `// TODO(equipo): ...` y avisa. Excepción acordada: los lugares de `src/data/places.ts` marcados `demo: true` son **ficticios de demostración** (teléfonos `+56 9 0000 0xxx`, correos `@example.com`); se reemplazan en la tarea 2.8.
 
 ## Fuera de la v1 (NO implementar)
 Sincronización con servidor, creación de rutas, tablero de notificaciones/noticias, panel de administrador.

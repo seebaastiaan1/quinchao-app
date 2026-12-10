@@ -1,1 +1,1 @@
-export { OfflineProvider, useOffline, type OfflineStatus } from './OfflineProvider';
+export { OfflineProvider, useOffline, type OfflineMessage, type OfflineStatus } from './OfflineProvider';

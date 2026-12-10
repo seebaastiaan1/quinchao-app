@@ -1,42 +1,60 @@
 import { Ionicons } from '@expo/vector-icons';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useEffect, useMemo, useState } from 'react';
-import { StyleSheet, TextInput, View } from 'react-native';
-import { CategoryRow, EmptyState, PlaceCard, Screen, SectionHeader } from '@/components';
-import { cleanText } from '@/data/availability';
-import { categories } from '@/data/categories';
+import { Pressable, StyleSheet, TextInput, View } from 'react-native';
+import { AppText, CategoryRow, EmptyState, PlaceCard, Screen, SectionHeader } from '@/components';
 import { usePlaces } from '@/data/placesStore';
+import { searchPlaces, searchTerms } from '@/data/search';
+import { localizePlace, useCategories, useI18n } from '@/i18n';
 import { colors, fonts, radius, spacing } from '@/theme';
 
 export default function ExploreScreen() {
   const router = useRouter();
   const { q } = useLocalSearchParams<{ q?: string }>();
   const { places } = usePlaces();
+  const { t, lang } = useI18n();
+  const categories = useCategories();
   const [query, setQuery] = useState(q ?? '');
 
   useEffect(() => setQuery(q ?? ''), [q]);
 
-  const results = useMemo(() => {
-    const text = query.trim().toLowerCase();
-    if (!text) return [];
-    const normalized = (value: unknown) => cleanText(value)?.toLowerCase() ?? '';
-    return places.filter((p) => [p.title, p.area, p.tag, p.description].some((value) => normalized(value).includes(text)));
-  }, [places, query]);
+  // Ignora mayúsculas, tildes y puntuación (ver src/data/search.ts)
+  const hasTerms = searchTerms(query).length > 0;
+  const results = useMemo(() => searchPlaces(places, query).map((p) => localizePlace(p, lang)), [places, query, lang]);
 
   return (
     <Screen>
-      <SectionHeader eyebrow="Explora Quinchao" title="Encuentra tu próxima historia" />
+      <SectionHeader eyebrow={t.explore.eyebrow} title={t.explore.title} />
       <View style={styles.search}>
         <Ionicons name="search-outline" size={20} color={colors.muted} />
-        <TextInput value={query} onChangeText={setQuery} placeholder="Buscar lugares, experiencias o servicios" placeholderTextColor={colors.muted} style={styles.input} />
+        <TextInput
+          value={query}
+          onChangeText={setQuery}
+          placeholder={t.explore.placeholder}
+          placeholderTextColor={colors.muted}
+          accessibilityLabel={t.explore.placeholder}
+          returnKeyType="search"
+          style={styles.input}
+        />
+        {query.length > 0 && (
+          <Pressable onPress={() => setQuery('')} accessibilityRole="button" accessibilityLabel={t.explore.clear} hitSlop={8} style={styles.clear}>
+            <Ionicons name="close-circle" size={20} color={colors.muted} />
+          </Pressable>
+        )}
       </View>
 
-      {query.trim() === '' ? (
-        categories.length === 0 ? <EmptyState message="No hay información disponible" /> : categories.map((c) => <CategoryRow key={c.key} category={c} onPress={() => router.push({ pathname: '/category/[key]', params: { key: c.key } })} />)
+      {!hasTerms ? (
+        categories.length === 0 ? <EmptyState message={t.notAvailable} /> : categories.map((c) => <CategoryRow key={c.key} category={c} onPress={() => router.push({ pathname: '/category/[key]', params: { key: c.key } })} />)
       ) : results.length === 0 ? (
-        <EmptyState message="No se encontraron resultados" />
+        <View>
+          <EmptyState message={t.explore.noResults} />
+          <AppText variant="small" style={{ textAlign: 'center' }}>{t.explore.noResultsHint}</AppText>
+        </View>
       ) : (
-        results.map((p) => <PlaceCard key={p.id} place={p} onPress={() => router.push({ pathname: '/place/[id]', params: { id: p.id } })} />)
+        <>
+          <AppText variant="small">{t.explore.results(results.length)}</AppText>
+          {results.map((p) => <PlaceCard key={p.id} place={p} onPress={() => router.push({ pathname: '/place/[id]', params: { id: p.id } })} />)}
+        </>
       )}
     </Screen>
   );
@@ -45,4 +63,5 @@ export default function ExploreScreen() {
 const styles = StyleSheet.create({
   search: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm, borderWidth: 1, borderColor: colors.line, borderRadius: radius.md, paddingHorizontal: spacing.md },
   input: { flex: 1, fontFamily: fonts.regular, fontSize: 14, color: colors.ink, paddingVertical: 12 },
+  clear: { minWidth: 32, minHeight: 44, alignItems: 'center', justifyContent: 'center' },
 });

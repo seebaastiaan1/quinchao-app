@@ -1,4 +1,4 @@
-import type { Bounds } from '@/data/map';
+import { CHILE_BOUNDS, MAX_ZOOM, MIN_ZOOM, type Bounds } from '@/data/map';
 import { colors } from '@/theme';
 import { LEAFLET_CSS, LEAFLET_JS } from './leafletAssets.generated';
 
@@ -21,6 +21,7 @@ export type InitialMapView = { center: [number, number]; zoom: number } | { boun
 
 export type MapEvent =
   | { type: 'ready' }
+  | { type: 'link'; url: string }
   | { type: 'bounds'; bounds: Bounds }
   | { type: 'select'; id: string }
   | { type: 'open'; id: string };
@@ -44,6 +45,9 @@ export function buildMapHtml({ initial, islandCenter, padding }: Options): strin
     islandCenter,
     initialZoom: INITIAL_ZOOM,
     focusZoom: FOCUS_ZOOM,
+    minZoom: MIN_ZOOM,
+    maxZoom: MAX_ZOOM,
+    limits: CHILE_BOUNDS,
     padding,
   };
 
@@ -71,14 +75,29 @@ export function buildMapHtml({ initial, islandCenter, padding }: Options): strin
 (function () {
   var cfg = ${toScriptJson(config)};
   var send = function (msg) { if (window.ReactNativeWebView) window.ReactNativeWebView.postMessage(JSON.stringify(msg)); };
-  var map = L.map('map', { zoomControl: false, attributionControl: true });
+  var toLatLngBounds = function (b) { return L.latLngBounds([b.south, b.west], [b.north, b.east]); };
+  // Límite a Chile: zoom mínimo y encuadre fijo (maxBoundsViscosity 1 = no deja arrastrar fuera)
+  var limits = toLatLngBounds(cfg.limits);
+  var map = L.map('map', { zoomControl: false, attributionControl: true, minZoom: cfg.minZoom, maxZoom: cfg.maxZoom, maxBounds: limits, maxBoundsViscosity: 1.0, worldCopyJump: false });
   L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
-    maxZoom: 19,
+    maxZoom: cfg.maxZoom,
+    minZoom: cfg.minZoom,
+    noWrap: true,
+    bounds: limits,
     attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'
   }).addTo(map);
 
+  // Los enlaces (atribución de OpenStreetMap / Leaflet) no deben navegar dentro del WebView:
+  // se avisa a React Native para abrirlos en el navegador del teléfono.
+  document.addEventListener('click', function (e) {
+    var a = e.target && e.target.closest ? e.target.closest('a[href]') : null;
+    if (!a) return;
+    e.preventDefault();
+    e.stopPropagation();
+    if (/^https?:/.test(a.href)) send({ type: 'link', url: a.href });
+  }, true);
+
   var fitOptions = { paddingTopLeft: [40, cfg.padding.top + 20], paddingBottomRight: [40, cfg.padding.bottom + 20], maxZoom: cfg.focusZoom };
-  var toLatLngBounds = function (b) { return L.latLngBounds([b.south, b.west], [b.north, b.east]); };
   var reportBounds = function () {
     var b = map.getBounds();
     send({ type: 'bounds', bounds: { south: b.getSouth(), west: b.getWest(), north: b.getNorth(), east: b.getEast() } });
@@ -106,18 +125,20 @@ export function buildMapHtml({ initial, islandCenter, padding }: Options): strin
   var selectedId = null;
   var lastData = [];
 
+  var openLabel = 'Ver ficha';
   var placePopup = function (p) {
     var box = el('div', '');
     box.appendChild(el('div', 'q-popup-title', p.title));
     if (p.note) box.appendChild(el('div', 'q-popup-note', p.note));
-    var link = el('button', 'q-popup-link', 'Ver ficha');
+    var link = el('button', 'q-popup-link', openLabel);
     link.onclick = function () { send({ type: 'open', id: p.id }); };
     box.appendChild(link);
     return box;
   };
 
   window.qmap = {
-    setPlaces: function (data, selected) {
+    setPlaces: function (data, selected, label) {
+      if (label) openLabel = label;
       lastData = data;
       selectedId = selected || null;
       placesLayer.clearLayers();

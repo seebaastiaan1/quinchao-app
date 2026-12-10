@@ -2,13 +2,16 @@ import { useRouter } from 'expo-router';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { WebView, type WebViewMessageEvent } from 'react-native-webview';
+import type { ShouldStartLoadRequest } from 'react-native-webview/lib/WebViewTypes';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { MapCardList, MapFilters, useMapScreen } from '@/components';
+import { openExternal } from '@/data/actions';
 import { categoryColor } from '@/data/categories';
 import { ISLAND_CENTER } from '@/data/map';
 import { hasValidLocation } from '@/data/availability';
 import { usePlaces } from '@/data/placesStore';
 import type { Place } from '@/data/types';
+import { localizePlace, useI18n } from '@/i18n';
 import { buildMapHtml, FOCUS_ZOOM, INITIAL_ZOOM, type InitialMapView, type MapEvent, type MapMarker } from '@/map/leafletHtml';
 import { useOffline } from '@/offline';
 import { colors, spacing } from '@/theme';
@@ -39,6 +42,7 @@ export default function MapScreen() {
   const ready = useRef(false);
   const { isOnline } = useOffline();
   const { places } = usePlaces();
+  const { t, lang } = useI18n();
 
   // Ejecuta una función de window.qmap dentro del WebView (se ignora hasta que el mapa avise que está listo)
   const call = (fn: string, ...args: unknown[]) => {
@@ -67,11 +71,14 @@ export default function MapScreen() {
 
   // Se dibujan todos los lugares del filtro (no solo los del área visible) para poder recorrer el mapa
   const markers = useMemo(
-    () => places.filter((p) => (map.filter === 'todo' || p.category === map.filter) && hasValidLocation(p)).map((p) => toMarker(p as Place & { lat: number; lng: number })),
-    [places, map.filter],
+    () =>
+      places
+        .filter((p) => (map.filter === 'todo' || p.category === map.filter) && hasValidLocation(p))
+        .map((p) => toMarker(localizePlace(p, lang) as Place & { lat: number; lng: number })),
+    [places, map.filter, lang],
   );
 
-  const syncAll = () => call('setPlaces', markers, map.selectedId ?? null);
+  const syncAll = () => call('setPlaces', markers, map.selectedId ?? null, t.map.open);
   useEffect(syncAll, [markers]);
   useEffect(() => call('setSelected', map.selectedId ?? null), [map.selectedId]);
 
@@ -87,6 +94,8 @@ export default function MapScreen() {
     if (msg.type === 'ready') {
       ready.current = true;
       syncAll();
+    } else if (msg.type === 'link') {
+      openExternal(msg.url);
     } else if (msg.type === 'bounds') {
       map.setViewBounds(msg.bounds);
     } else {
@@ -105,6 +114,9 @@ export default function MapScreen() {
         originWhitelist={['*']}
         source={{ html, baseUrl: BASE_URL }}
         onMessage={onMessage}
+        // Cualquier navegación fuera de la página del mapa (por ejemplo, el enlace de OpenStreetMap)
+        // se abre en el navegador del teléfono en vez de reemplazar el mapa dentro de la app.
+        onShouldStartLoadWithRequest={allowOnlyMap}
         // Si Android cierra el proceso del WebView en segundo plano, se vuelve a cargar el mapa
         onRenderProcessGone={() => {
           ready.current = false;
@@ -122,14 +134,14 @@ export default function MapScreen() {
         overScrollMode="never"
         bounces={false}
         scrollEnabled={false}
-        accessibilityLabel="Mapa de la isla Quinchao"
+        accessibilityLabel={t.map.a11y}
       />
 
       <MapFilters
         filter={map.filter}
         sector={map.sector}
         count={map.visible.length}
-        notice={isOnline ? undefined : 'Sin conexión: el mapa de fondo puede no cargarse. Los lugares y sus fichas siguen disponibles.'}
+        notice={isOnline ? undefined : t.map.offline}
         onCategory={map.selectCategory}
         onSector={map.selectSector}
         style={{ top: insets.top + spacing.sm }}
@@ -137,6 +149,13 @@ export default function MapScreen() {
       <MapCardList places={map.visible} selectedId={map.selectedId} onSelect={map.selectPlace} onOpen={openPlace} style={styles.cards} />
     </View>
   );
+}
+
+function allowOnlyMap(req: ShouldStartLoadRequest): boolean {
+  const { url } = req;
+  if (url === BASE_URL || url.startsWith('about:') || url.startsWith('data:') || url.startsWith('blob:')) return true;
+  if (/^https?:/.test(url)) openExternal(url);
+  return false;
 }
 
 const styles = StyleSheet.create({

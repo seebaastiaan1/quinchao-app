@@ -1,54 +1,73 @@
 import { Ionicons } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
-import { Pressable, View } from 'react-native';
-import { AppText, Button, OfflineCard, Screen } from '@/components';
-import type { IconName } from '@/data/types';
-import { colors, radius, spacing } from '@/theme';
+import { Pressable, StyleSheet, View } from 'react-native';
+import { AppText, Button, LanguageToggle, OfflineCard, Screen, WeatherCard } from '@/components';
+import { articles } from '@/data/info';
+import { useI18n } from '@/i18n';
+import { colors, fonts, radius, spacing } from '@/theme';
 
 // Pantalla 10 del inventario: información relevante para residentes y visitantes.
-// TODO(plan fase 8): contenido real y subpantallas "Leer más".
-const items: { icon: IconName; title: string; text: string }[] = [
-  { icon: 'boat-outline', title: 'Cómo llegar', text: 'Ferries, buses y rutas para llegar hasta el archipiélago.' },
-  { icon: 'bus-outline', title: 'Moverse por Quinchao', text: 'Transporte local, distancias y recomendaciones.' },
-  { icon: 'partly-sunny-outline', title: 'Clima y temporada', text: 'Qué esperar del tiempo y cuál es la mejor época para venir.' },
-  { icon: 'shield-checkmark-outline', title: 'Consejos para tu visita', text: 'Pequeñas claves para una experiencia responsable y segura.' },
-];
-
 export default function InfoScreen() {
   const router = useRouter();
+  const { t, lang } = useI18n();
   return (
     <Screen>
-      <View style={{ backgroundColor: colors.navy, borderRadius: radius.lg, padding: spacing.xl, gap: spacing.xs }}>
-        <AppText variant="eyebrow" style={{ color: colors.sun }}>Prepara tu viaje</AppText>
-        <AppText variant="title" style={{ color: colors.white }}>Información útil</AppText>
-        <AppText style={{ color: colors.sea }}>Todo lo que necesitas saber para disfrutar Quinchao sin apuros.</AppText>
+      <View style={styles.header}>
+        <AppText variant="eyebrow" style={{ color: colors.sun }}>{t.info.eyebrow}</AppText>
+        <AppText variant="title" style={{ color: colors.white }}>{t.info.title}</AppText>
+        <AppText style={{ color: colors.sea }}>{t.info.subtitle}</AppText>
       </View>
 
-      {items.map((item, i) => (
-        <View key={item.title} style={{ borderWidth: 1, borderColor: colors.line, borderRadius: radius.lg, padding: spacing.lg, gap: spacing.xs }}>
-          <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
-            <Ionicons name={item.icon} size={26} color={colors.primary} />
-            <AppText variant="small">0{i + 1}</AppText>
-          </View>
-          <AppText variant="heading">{item.title}</AppText>
-          <AppText variant="small">{item.text}</AppText>
-        </View>
-      ))}
+      <View style={styles.lang}>
+        <Ionicons name="language-outline" size={20} color={colors.primary} />
+        <AppText variant="heading" style={{ flex: 1 }}>{t.langLabel}</AppText>
+        <LanguageToggle />
+      </View>
+
+      <WeatherCard />
+
+      {articles.map((article, i) => {
+        const text = article[lang];
+        return (
+          <Pressable
+            key={article.slug}
+            onPress={() => router.push({ pathname: '/info/[slug]', params: { slug: article.slug } })}
+            accessibilityRole="button"
+            accessibilityLabel={`${text.title}. ${t.info.readMore}`}
+            style={({ pressed }) => [styles.card, pressed && { backgroundColor: colors.sea }]}
+          >
+            <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
+              <Ionicons name={article.icon} size={26} color={colors.primary} />
+              <AppText variant="small">{String(i + 1).padStart(2, '0')}</AppText>
+            </View>
+            <AppText variant="heading">{text.title}</AppText>
+            <AppText variant="small">{text.summary}</AppText>
+            <View style={styles.more}>
+              <AppText style={styles.moreText}>{t.info.readMore}</AppText>
+              <Ionicons name="arrow-forward" size={14} color={colors.primary} />
+            </View>
+          </Pressable>
+        );
+      })}
 
       <OfflineCard />
 
-      <Button label="Ver contactos de emergencia" icon="call-outline" variant="danger" onPress={() => router.push({ pathname: '/category/[key]', params: { key: 'emergencias' } })} />
+      <Button label={t.info.emergencies} icon="call-outline" variant="danger" onPress={() => router.push({ pathname: '/category/[key]', params: { key: 'emergencias' } })} />
 
       {/* Acceso discreto al modo administración (RF-04), protegido con PIN */}
-      <Pressable
-        onPress={() => router.push('/admin')}
-        accessibilityRole="link"
-        accessibilityLabel="Administrar contenido"
-        style={{ minHeight: 44, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: spacing.xs }}
-      >
+      <Pressable onPress={() => router.push('/admin')} accessibilityRole="link" accessibilityLabel={t.info.admin} style={styles.admin}>
         <Ionicons name="settings-outline" size={14} color={colors.muted} />
-        <AppText variant="small">Administrar contenido</AppText>
+        <AppText variant="small">{t.info.admin}</AppText>
       </Pressable>
     </Screen>
   );
 }
+
+const styles = StyleSheet.create({
+  header: { backgroundColor: colors.navy, borderRadius: radius.lg, padding: spacing.xl, gap: spacing.xs },
+  lang: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm, borderWidth: 1, borderColor: colors.line, borderRadius: radius.lg, padding: spacing.md },
+  card: { borderWidth: 1, borderColor: colors.line, borderRadius: radius.lg, padding: spacing.lg, gap: spacing.xs, backgroundColor: colors.white },
+  more: { flexDirection: 'row', alignItems: 'center', gap: 4, marginTop: spacing.xs },
+  moreText: { fontFamily: fonts.semibold, fontSize: 13, color: colors.primary },
+  admin: { minHeight: 44, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: spacing.xs },
+});

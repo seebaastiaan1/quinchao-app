@@ -8,6 +8,7 @@ import { SafeAreaInsetsContext, SafeAreaProvider, useSafeAreaInsets } from 'reac
 import { OfflineBanner } from '@/components';
 import { AdminSessionProvider } from '@/data/adminSession';
 import { PlacesProvider } from '@/data/placesStore';
+import { LanguageProvider } from '@/i18n';
 import { OfflineProvider, useOffline } from '@/offline';
 
 SplashScreen.preventAutoHideAsync();
@@ -27,6 +28,7 @@ function AppShell() {
           <Stack.Screen name="events" />
           <Stack.Screen name="category/[key]" />
           <Stack.Screen name="place/[id]" />
+          <Stack.Screen name="info/[slug]" />
           <Stack.Screen name="admin/index" />
           <Stack.Screen name="admin/new" />
           <Stack.Screen name="admin/edit/[id]" />
@@ -47,14 +49,16 @@ export default function RootLayout() {
 
   return (
     <SafeAreaProvider>
-      {/* PlacesProvider va por fuera: el paquete sin conexión descarga las fotos de los lugares del store */}
-      <PlacesProvider>
-        <AdminSessionProvider>
-          <OfflineProvider>
-            <AppShell />
-          </OfflineProvider>
-        </AdminSessionProvider>
-      </PlacesProvider>
+      <LanguageProvider>
+        {/* PlacesProvider va por fuera: el paquete sin conexión descarga las fotos de los lugares del store */}
+        <PlacesProvider>
+          <AdminSessionProvider>
+            <OfflineProvider>
+              <AppShell />
+            </OfflineProvider>
+          </AdminSessionProvider>
+        </PlacesProvider>
+      </LanguageProvider>
     </SafeAreaProvider>
   );
 }

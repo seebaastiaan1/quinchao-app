@@ -3,12 +3,15 @@ import { ScrollView, View, type ViewStyle } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { colors, spacing } from '@/theme';
 
+// Espacio extra al final para que el botón flotante de emergencias (56 px) no tape el último contenido
+const FAB_SPACE = 64;
+
 export function Screen({ children, style, topInset = true }: { children: ReactNode; style?: ViewStyle; topInset?: boolean }) {
   const insets = useSafeAreaInsets();
   return (
     <ScrollView
       style={{ flex: 1, backgroundColor: colors.paper }}
-      contentContainerStyle={[{ paddingTop: topInset ? insets.top + spacing.lg : 0, paddingBottom: spacing.xxl, paddingHorizontal: spacing.lg, gap: spacing.lg }, style]}
+      contentContainerStyle={[{ paddingTop: topInset ? insets.top + spacing.lg : 0, paddingBottom: spacing.xxl + FAB_SPACE, paddingHorizontal: spacing.lg, gap: spacing.lg }, style]}
       showsVerticalScrollIndicator={false}
       keyboardShouldPersistTaps="handled"
       automaticallyAdjustKeyboardInsets

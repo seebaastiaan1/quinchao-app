@@ -16,6 +16,12 @@
           "photosPermission": "La app necesita acceso a tus fotos para elegir la imagen de un lugar."
         }
       ],
+      [
+        "expo-location",
+        {
+          "locationWhenInUsePermission": "La app usa tu ubicación solo para mostrar los lugares más cercanos cuando tocas «Cerca de mí»."
+        }
+      ],
       "expo-font",
       [
         "expo-splash-screen",

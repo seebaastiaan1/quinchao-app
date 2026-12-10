@@ -14,13 +14,18 @@ import type { OfflineManifest } from './types';
 // - ready: copia completa y al día
 export type OfflineStatus = 'checking' | 'none' | 'outdated' | 'downloading' | 'ready';
 
+// Resultado de la última acción; el texto (español / inglés) lo arma OfflineCard
+export type OfflineMessage =
+  | { key: 'needOnline' | 'saved' | 'saveFailed' | 'removed' | 'removeFailed' }
+  | { key: 'partial'; failed: number; total: number };
+
 interface OfflineContextValue {
   supported: boolean; // false en navegador
   isOnline: boolean;
   status: OfflineStatus;
   progress: { done: number; total: number };
   manifest: OfflineManifest | null;
-  message: string | null; // resultado de la última acción, para mostrar al usuario
+  message: OfflineMessage | null; // resultado de la última acción, para mostrar al usuario
   download: () => Promise<void>;
   remove: () => Promise<void>;
   imageSource: (image: string | number) => ImageSourcePropType; // usa la foto guardada si existe
@@ -41,7 +46,7 @@ export function OfflineProvider({ children }: { children: ReactNode }) {
   const [checked, setChecked] = useState(false);
   const [downloading, setDownloading] = useState(false);
   const [progress, setProgress] = useState({ done: 0, total: 0 });
-  const [message, setMessage] = useState<string | null>(null);
+  const [message, setMessage] = useState<OfflineMessage | null>(null);
   const autoTried = useRef(false);
 
   // Conexión: `isInternetReachable` puede ser null mientras se comprueba; solo se considera sin conexión si es false.
@@ -64,7 +69,7 @@ export function OfflineProvider({ children }: { children: ReactNode }) {
   const download = useCallback(async () => {
     if (!offlineSupported || downloading) return;
     if (!isOnline) {
-      setMessage('Necesitas conexión a internet para descargar el contenido.');
+      setMessage({ key: 'needOnline' });
       return;
     }
     setDownloading(true);
@@ -73,13 +78,9 @@ export function OfflineProvider({ children }: { children: ReactNode }) {
     try {
       const result = await downloadPack(urls, OFFLINE_VERSION, (done, total) => setProgress({ done, total }));
       setManifest(result.manifest);
-      setMessage(
-        result.failed === 0
-          ? 'Contenido guardado. Ya puedes usar la app sin conexión.'
-          : `No se pudieron descargar ${result.failed} de ${urls.length} fotografías. Inténtalo de nuevo con mejor señal.`,
-      );
+      setMessage(result.failed === 0 ? { key: 'saved' } : { key: 'partial', failed: result.failed, total: urls.length });
     } catch {
-      setMessage('No se pudo guardar el contenido. Revisa el espacio disponible e inténtalo de nuevo.');
+      setMessage({ key: 'saveFailed' });
     } finally {
       setDownloading(false);
     }
@@ -90,9 +91,9 @@ export function OfflineProvider({ children }: { children: ReactNode }) {
     try {
       await removePack();
       setManifest(null);
-      setMessage('Se eliminó la copia sin conexión.');
+      setMessage({ key: 'removed' });
     } catch {
-      setMessage('No se pudo eliminar la copia.');
+      setMessage({ key: 'removeFailed' });
     }
   }, [downloading]);
 

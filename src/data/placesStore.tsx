@@ -1,6 +1,6 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
-import { greenPoints, places as initialPlaces } from './places';
+import { places as initialPlaces } from './places';
 import type { CategoryKey, Place } from './types';
 
 // Único punto de lectura/escritura de lugares. En v2 se podrá conectar a un servidor sin tocar las pantallas.
@@ -8,7 +8,7 @@ const STORAGE_KEY = 'quinchao:places:v1';
 // Versión de los datos iniciales ya entregados al teléfono. Al subirla se agregan una vez los lugares nuevos
 // a la lista guardada, sin pisar lo que el administrador editó o borró después.
 const SEED_KEY = 'quinchao:places:seed';
-const SEED_VERSION = 2; // 2 = puntos verdes del GeoJSON municipal
+const SEED_VERSION = 3; // 2 = puntos verdes del GeoJSON municipal · 3 = datos de demostración ampliados (contacto, horarios, inglés)
 
 const CATEGORY_KEYS: readonly CategoryKey[] = ['gastronomia', 'hospedajes', 'experiencias', 'emergencias', 'reciclaje'];
 
@@ -57,11 +57,19 @@ function parseStored(raw: string): Place[] | null {
   }
 }
 
-// Agrega a la lista guardada los lugares de las versiones de datos que este teléfono aún no recibió
+// Datos iniciales que este teléfono aún no recibió:
+// - agrega los lugares nuevos (por id) que no estén en la lista guardada;
+// - a los lugares que ya tiene les completa solo los campos que les faltan (contacto, horarios, inglés…),
+//   sin pisar lo que el administrador editó. Lo que el administrador borró antes de la migración vuelve a aparecer.
 function migrate(stored: Place[], seedVersion: number): Place[] {
-  if (seedVersion >= 2) return stored;
+  if (seedVersion >= SEED_VERSION) return stored;
+  const seed = new Map(initialPlaces.map((p) => [p.id, p]));
   const ids = new Set(stored.map((p) => p.id));
-  return [...stored, ...greenPoints.filter((p) => !ids.has(p.id))];
+  const completed = stored.map((p) => {
+    const initial = seed.get(p.id);
+    return initial ? { ...initial, ...p } : p;
+  });
+  return [...completed, ...initialPlaces.filter((p) => !ids.has(p.id))];
 }
 
 function persist(list: Place[]) {

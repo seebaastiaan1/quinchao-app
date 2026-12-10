@@ -3,16 +3,24 @@ import { useMemo, useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import { AppText, Pill, Screen, SectionHeader } from '@/components';
-import { eventType, eventTypes, events } from '@/data/events';
+import { eventType, eventTypes, events, todayIso } from '@/data/events';
 import type { EventItem, EventType } from '@/data/types';
+import { localizeEvent, useI18n } from '@/i18n';
 import { colors, fonts, radius, shadow, spacing } from '@/theme';
-
-const formatDate = (date: string) => new Intl.DateTimeFormat('es-CL', { weekday: 'long', day: 'numeric', month: 'long' }).format(new Date(`${date}T12:00:00`));
 
 export default function EventsScreen() {
   const router = useRouter();
+  const { t, lang, locale } = useI18n();
   const [filter, setFilter] = useState<EventType | 'todas'>('todas');
-  const visibleEvents = useMemo(() => filter === 'todas' ? events : events.filter((event) => event.type === filter), [filter]);
+  const formatDate = (date: string) => new Intl.DateTimeFormat(locale, { weekday: 'long', day: 'numeric', month: 'long' }).format(new Date(`${date}T12:00:00`));
+  // Solo actividades desde hoy, ordenadas por fecha
+  const visibleEvents = useMemo(() => {
+    const today = todayIso();
+    return events
+      .filter((event) => event.date >= today && (filter === 'todas' || event.type === filter))
+      .sort((a, b) => a.date.localeCompare(b.date))
+      .map((event) => localizeEvent(event, lang));
+  }, [filter, lang]);
   const groups = useMemo(() => {
     const grouped = new Map<string, EventItem[]>();
     visibleEvents.forEach((event) => grouped.set(event.date, [...(grouped.get(event.date) ?? []), event]));
@@ -21,18 +29,18 @@ export default function EventsScreen() {
 
   return (
     <Screen>
-      <Pressable onPress={() => router.replace('/')} accessibilityRole="button" accessibilityLabel="Volver al inicio" style={styles.backButton}>
+      <Pressable onPress={() => router.replace('/')} accessibilityRole="button" accessibilityLabel={t.backHome} style={styles.backButton}>
         <Ionicons name="arrow-back" size={20} color={colors.primary} />
-        <AppText style={styles.backText}>Volver al inicio</AppText>
+        <AppText style={styles.backText}>{t.backHome}</AppText>
       </Pressable>
-      <SectionHeader eyebrow="Agenda de Quinchao" title="Actividades para compartir" />
-      <AppText style={styles.intro}>Consulta encuentros culturales, deportivos, recreativos y comunitarios para residentes y visitantes.</AppText>
+      <SectionHeader eyebrow={t.events.eyebrow} title={t.events.title} />
+      <AppText style={styles.intro}>{t.events.intro}</AppText>
 
       <View style={styles.filters}>
-        <AppText variant="eyebrow">Filtrar por tipo</AppText>
+        <AppText variant="eyebrow">{t.events.filter}</AppText>
         <View style={styles.pills}>
           {eventTypes.map((item) => (
-            <Pill key={item.key} label={item.label} icon={item.icon} active={filter === item.key} onPress={() => setFilter(item.key)} />
+            <Pill key={item.key} label={t.events.types[item.key]} icon={item.icon} active={filter === item.key} onPress={() => setFilter(item.key)} />
           ))}
         </View>
       </View>
@@ -40,8 +48,8 @@ export default function EventsScreen() {
       {visibleEvents.length === 0 ? (
         <View style={styles.empty}>
           <Ionicons name="calendar-clear-outline" size={28} color={colors.muted} />
-          <AppText variant="heading">No hay actividades de este tipo</AppText>
-          <AppText variant="small">Prueba con otra categoría.</AppText>
+          <AppText variant="heading">{t.events.empty}</AppText>
+          <AppText variant="small">{t.events.emptyHint}</AppText>
         </View>
       ) : (
         groups.map(([date, dateEvents]) => (
@@ -53,10 +61,10 @@ export default function EventsScreen() {
                 <View key={event.id} style={styles.event}>
                   <View style={[styles.date, { backgroundColor: type?.color ?? colors.primary }]}>
                     <AppText variant="small" style={styles.dateText}>{new Date(`${event.date}T12:00:00`).getDate()}</AppText>
-                    <AppText style={styles.monthText}>{new Intl.DateTimeFormat('es-CL', { month: 'short' }).format(new Date(`${event.date}T12:00:00`)).replace('.', '')}</AppText>
+                    <AppText style={styles.monthText}>{new Intl.DateTimeFormat(locale, { month: 'short' }).format(new Date(`${event.date}T12:00:00`)).replace('.', '')}</AppText>
                   </View>
                   <View style={styles.copy}>
-                    <AppText variant="small" style={{ color: type?.color ?? colors.primary }}>{type?.label}</AppText>
+                    <AppText variant="small" style={{ color: type?.color ?? colors.primary }}>{t.events.types[event.type]}</AppText>
                     <AppText variant="heading">{event.title}</AppText>
                     <AppText variant="small">{event.description}</AppText>
                     <View style={styles.meta}>
