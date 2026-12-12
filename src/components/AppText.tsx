@@ -12,6 +12,6 @@ const variants: Record<Variant, TextStyle> = {
   button: { fontFamily: fonts.semibold, fontSize: 14, color: colors.white },
 };
 
-export function AppText({ variant = 'body', style, ...rest }: TextProps & { variant?: Variant }) {
-  return <Text {...rest} style={[variants[variant], style]} />;
+export function AppText({ variant = 'body', style, maxFontSizeMultiplier = 1.2, ...rest }: TextProps & { variant?: Variant }) {
+  return <Text {...rest} maxFontSizeMultiplier={maxFontSizeMultiplier} style={[variants[variant], style]} />;
 }

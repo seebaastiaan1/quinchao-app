@@ -16,6 +16,7 @@ export function TextField({ label, error, hint, multiline, ...rest }: TextFieldP
       <TextInput
         {...rest}
         multiline={multiline}
+        maxFontSizeMultiplier={1.2}
         accessibilityLabel={label}
         accessibilityHint={error ?? hint}
         placeholderTextColor={colors.muted}

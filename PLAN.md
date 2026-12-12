@@ -122,7 +122,7 @@ Leyenda: **[RF-xx]** requerimiento funcional del documento · **Verificación** 
 
 ### Fase 10 — Calidad y entrega
 - [x] **10.0** Idioma: selector español / inglés en toda la parte pública de la app (`src/i18n`).
-- [ ] **10.1** Accesibilidad: etiquetas, contraste, tamaño de texto del sistema, área táctil ≥ 44 px. [RNF-01]
+- [x] **10.1** Accesibilidad: etiquetas, contraste, tamaño de texto del sistema, área táctil ≥ 44 px. [RNF-01]
 - [ ] **10.2** Rendimiento: listas con `FlatList`, imágenes con tamaño fijo; respuesta < 2 s. [RNF-02]
 - [x] **10.3** Funcionamiento sin internet: los datos son locales; mostrar un mensaje amable si faltan imágenes/mapa. Copia de fotografías descargable (ver `docs/SIN_CONEXION.md`).
 - [ ] **10.4** Recorridos de usuario del documento (probar a mano y anotar resultados):

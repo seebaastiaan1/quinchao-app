@@ -29,17 +29,21 @@ export default function HomeScreen() {
     <Screen topInset={false} style={{ paddingHorizontal: 0 }}>
       <ImageBackground source={require('../../assets/hero-background.jpg')} style={[styles.hero, { paddingTop: insets.top + spacing.lg }]}>
         <View style={styles.shade} />
-        <View style={[styles.lang, { top: insets.top + spacing.sm }]}>
+        <View style={styles.lang}>
           <LanguageToggle onDark />
         </View>
-        <Image
-          source={require('../../assets/logo-color.png')}
-          accessibilityLabel={t.home.logo}
-          resizeMode="contain"
-          style={[styles.logo, { top: insets.top + spacing.sm + 48 }]}
-        />
-        <SectionHeader eyebrow={t.home.eyebrow} title={t.home.title} eyebrowStyle={{ color: colors.sun }} titleStyle={styles.heroTitle} />
-        <AppText style={{ color: colors.white }}>{t.home.subtitle}</AppText>
+        <View style={styles.heroBrand}>
+          <Image
+            source={require('../../assets/logo-color.png')}
+            accessibilityLabel={t.home.logo}
+            resizeMode="contain"
+            style={styles.logo}
+          />
+        </View>
+        <View style={styles.heroCopy}>
+          <SectionHeader eyebrow={t.home.eyebrow} title={t.home.title} eyebrowStyle={{ color: colors.sun }} titleStyle={styles.heroTitle} />
+          <AppText style={{ color: colors.white }}>{t.home.subtitle}</AppText>
+        </View>
         <View style={styles.search}>
           <Ionicons name="search-outline" size={20} color={colors.muted} />
           <TextInput
@@ -50,6 +54,7 @@ export default function HomeScreen() {
             placeholder={t.home.searchPlaceholder}
             placeholderTextColor={colors.muted}
             accessibilityLabel={t.home.searchPlaceholder}
+            maxFontSizeMultiplier={1.2}
             style={styles.input}
           />
           <Pressable onPress={search} accessibilityRole="button" accessibilityLabel={t.home.search} style={styles.searchBtn}>
@@ -94,13 +99,15 @@ export default function HomeScreen() {
 }
 
 const styles = StyleSheet.create({
-  hero: { padding: spacing.lg, paddingBottom: spacing.xl, gap: spacing.sm, justifyContent: 'flex-end', minHeight: 460, overflow: 'hidden' },
+  hero: { padding: spacing.lg, paddingTop: spacing.xxl, paddingBottom: spacing.xl, gap: spacing.md, minHeight: 460, overflow: 'hidden' },
   shade: { ...StyleSheet.absoluteFill, backgroundColor: 'rgba(27,40,92,0.55)' },
-  lang: { position: 'absolute', right: spacing.lg },
-  logo: { position: 'absolute', alignSelf: 'center', width: 288, height: 82 },
+  lang: { alignItems: 'flex-end' },
+  heroBrand: { alignItems: 'center' },
+  logo: { alignSelf: 'center', width: '100%', maxWidth: 288, height: 82 },
+  heroCopy: { gap: spacing.sm },
   heroTitle: { color: colors.white, fontSize: 30, lineHeight: 38 },
   search: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm, backgroundColor: colors.white, borderRadius: radius.md, paddingLeft: spacing.md, paddingRight: 6, paddingVertical: 6, marginTop: spacing.md },
-  input: { flex: 1, fontFamily: fonts.regular, fontSize: 14, color: colors.ink, paddingVertical: 8 },
+  input: { flex: 1, minWidth: 0, fontFamily: fonts.regular, fontSize: 14, color: colors.ink, paddingVertical: 8 },
   searchBtn: { backgroundColor: colors.primary, borderRadius: radius.sm, paddingHorizontal: 16, paddingVertical: 10, minHeight: 44, justifyContent: 'center' },
   featuredList: { gap: spacing.md, paddingHorizontal: spacing.lg, paddingBottom: spacing.sm },
   featured: { width: FEATURED_WIDTH, backgroundColor: colors.white, borderRadius: radius.lg, overflow: 'hidden', borderWidth: 1, borderColor: colors.line, ...shadow },

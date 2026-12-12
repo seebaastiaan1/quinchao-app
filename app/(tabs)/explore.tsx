@@ -34,6 +34,7 @@ export default function ExploreScreen() {
           placeholderTextColor={colors.muted}
           accessibilityLabel={t.explore.placeholder}
           returnKeyType="search"
+          maxFontSizeMultiplier={1.2}
           style={styles.input}
         />
         {query.length > 0 && (
